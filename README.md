@@ -1,7 +1,7 @@
-# Improved Random Note
+# Improved Random Note Pro
 
 <div align="center">
-  <img src="assets/cover.png" alt="Improved Random Note">
+  <img src="assets/cover.png" alt="Improved Random Note Pro — random note by folder, tag and property">
 </div>
 
 An [Obsidian](https://obsidian.md) plugin that opens a random note based on customizable filters. Go beyond simple randomness — focus on the notes that matter to you.
