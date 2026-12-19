@@ -45,6 +45,10 @@ export interface Translations {
     includedPropertiesDesc: string;
     excludedFoldersName: string;
     excludedFoldersDesc: string;
+    excludedTagsName: string;
+    excludedTagsDesc: string;
+    excludedPropertiesName: string;
+    excludedPropertiesDesc: string;
     matchConditionName: string;
     matchConditionDesc: string;
     matchOr: string;
@@ -116,6 +120,10 @@ const en: Translations = {
     includedPropertiesDesc: 'YAML properties to filter by (key or key:value).',
     excludedFoldersName: 'Excluded Folders',
     excludedFoldersDesc: 'Folders to skip (comma-separated).',
+    excludedTagsName: 'Excluded Tags',
+    excludedTagsDesc: 'Notes with any of these tags are always skipped (with #, comma-separated). Nested tags count: #private also skips #private/work.',
+    excludedPropertiesName: 'Excluded Properties',
+    excludedPropertiesDesc: 'Notes matching any of these YAML properties are always skipped (key or key:value, comma-separated).',
     matchConditionName: 'Match Condition',
     matchConditionDesc: 'How to combine filters.',
     matchOr: 'OR (any condition)',
@@ -183,6 +191,10 @@ const ru: Translations = {
     includedPropertiesDesc: 'YAML-свойства для фильтрации (ключ или ключ:значение).',
     excludedFoldersName: 'Исключённые папки',
     excludedFoldersDesc: 'Папки, которые нужно исключить (через запятую).',
+    excludedTagsName: 'Исключённые теги',
+    excludedTagsDesc: 'Заметки с любым из этих тегов всегда пропускаются (с #, через запятую). Вложенные теги тоже: #private исключает и #private/work.',
+    excludedPropertiesName: 'Исключённые свойства',
+    excludedPropertiesDesc: 'Заметки, совпадающие с любым из этих YAML-свойств, всегда пропускаются (ключ или ключ:значение, через запятую).',
     matchConditionName: 'Условие совпадения',
     matchConditionDesc: 'Как комбинировать фильтры.',
     matchOr: 'ИЛИ (любое условие)',
@@ -250,6 +262,10 @@ const de: Translations = {
     includedPropertiesDesc: 'YAML-Eigenschaften zum Filtern (Schlüssel oder Schlüssel:Wert).',
     excludedFoldersName: 'Ausgeschlossene Ordner',
     excludedFoldersDesc: 'Ordner, die übersprungen werden sollen (kommagetrennt).',
+    excludedTagsName: 'Ausgeschlossene Tags',
+    excludedTagsDesc: 'Notizen mit einem dieser Tags werden immer übersprungen (mit #, kommagetrennt). Verschachtelte Tags zählen mit: #privat schließt auch #privat/arbeit aus.',
+    excludedPropertiesName: 'Ausgeschlossene Eigenschaften',
+    excludedPropertiesDesc: 'Notizen, die einer dieser YAML-Eigenschaften entsprechen, werden immer übersprungen (Schlüssel oder Schlüssel:Wert, kommagetrennt).',
     matchConditionName: 'Übereinstimmungsbedingung',
     matchConditionDesc: 'Wie Filter kombiniert werden.',
     matchOr: 'ODER (irgendeine Bedingung)',
@@ -317,6 +333,10 @@ const es: Translations = {
     includedPropertiesDesc: 'Propiedades YAML para filtrar (clave o clave:valor).',
     excludedFoldersName: 'Carpetas excluidas',
     excludedFoldersDesc: 'Carpetas a omitir (separadas por comas).',
+    excludedTagsName: 'Etiquetas excluidas',
+    excludedTagsDesc: 'Las notas con cualquiera de estas etiquetas se omiten siempre (con #, separadas por comas). Incluye etiquetas anidadas: #privado también omite #privado/trabajo.',
+    excludedPropertiesName: 'Propiedades excluidas',
+    excludedPropertiesDesc: 'Las notas que coincidan con cualquiera de estas propiedades YAML se omiten siempre (clave o clave:valor, separadas por comas).',
     matchConditionName: 'Condición de coincidencia',
     matchConditionDesc: 'Cómo combinar los filtros.',
     matchOr: 'O (cualquier condición)',
@@ -384,6 +404,10 @@ const fr: Translations = {
     includedPropertiesDesc: 'Propriétés YAML pour filtrer (clé ou clé:valeur).',
     excludedFoldersName: 'Dossiers exclus',
     excludedFoldersDesc: 'Dossiers à ignorer (séparés par des virgules).',
+    excludedTagsName: 'Étiquettes exclues',
+    excludedTagsDesc: 'Les notes ayant l\'une de ces étiquettes sont toujours ignorées (avec #, séparées par des virgules). Les étiquettes imbriquées comptent : #privé ignore aussi #privé/travail.',
+    excludedPropertiesName: 'Propriétés exclues',
+    excludedPropertiesDesc: 'Les notes correspondant à l\'une de ces propriétés YAML sont toujours ignorées (clé ou clé:valeur, séparées par des virgules).',
     matchConditionName: 'Condition de correspondance',
     matchConditionDesc: 'Comment combiner les filtres.',
     matchOr: 'OU (n\'importe quelle condition)',

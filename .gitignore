@@ -4,3 +4,4 @@ node_modules/
 .obsidian/
 dist/
 node_modules/
+.test-build/
