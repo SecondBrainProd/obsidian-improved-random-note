@@ -1,5 +1,6 @@
-import { App, Modal, Notice, Plugin, PluginSettingTab, Setting, TFile, TFolder, AbstractInputSuggest, FuzzySuggestModal, ItemView, WorkspaceLeaf, MarkdownRenderer } from 'obsidian';
+import { App, Modal, Notice, Plugin, PluginSettingTab, Setting, TFile, TFolder, AbstractInputSuggest, FuzzySuggestModal, ItemView, WorkspaceLeaf, MarkdownRenderer, getAllTags } from 'obsidian';
 import { Locale, LOCALE_NAMES, SUPPORTED_LOCALES, TRANSLATIONS, detectLocale } from './i18n';
+import { parseList, hasAnyTag, matchesAnyProperty } from './filters';
 
 interface FilterPreset {
     name: string;
@@ -7,6 +8,8 @@ interface FilterPreset {
     includedTags: string;
     includedProperties: string;
     excludedFolders: string;
+    excludedTags: string;
+    excludedProperties: string;
     matchCondition: 'AND' | 'OR';
 }
 
@@ -15,6 +18,8 @@ interface ImprovedRandomNoteSettings {
     includedTags: string;
     includedProperties: string;
     excludedFolders: string;
+    excludedTags: string;
+    excludedProperties: string;
     matchCondition: 'AND' | 'OR';
     openInNewTab: boolean;
     historySize: number;
@@ -33,6 +38,8 @@ const DEFAULT_SETTINGS: ImprovedRandomNoteSettings = {
     includedTags: '',
     includedProperties: '',
     excludedFolders: '',
+    excludedTags: '',
+    excludedProperties: '',
     matchCondition: 'OR',
     openInNewTab: false,
     historySize: 5,
@@ -156,6 +163,8 @@ export default class ImprovedRandomNotePlugin extends Plugin {
         if (typeof s.includedTags === 'string') base.includedTags = s.includedTags;
         if (typeof s.includedProperties === 'string') base.includedProperties = s.includedProperties;
         if (typeof s.excludedFolders === 'string') base.excludedFolders = s.excludedFolders;
+        if (typeof s.excludedTags === 'string') base.excludedTags = s.excludedTags;
+        if (typeof s.excludedProperties === 'string') base.excludedProperties = s.excludedProperties;
         if (s.matchCondition === 'AND' || s.matchCondition === 'OR') base.matchCondition = s.matchCondition;
         if (typeof s.openInNewTab === 'boolean') base.openInNewTab = s.openInNewTab;
         if (typeof s.locale === 'string' && SUPPORTED_LOCALES.includes(s.locale as Locale)) base.locale = s.locale as Locale;
@@ -185,6 +194,8 @@ export default class ImprovedRandomNotePlugin extends Plugin {
             includedTags: typeof p.includedTags === 'string' ? p.includedTags : '',
             includedProperties: typeof p.includedProperties === 'string' ? p.includedProperties : '',
             excludedFolders: typeof p.excludedFolders === 'string' ? p.excludedFolders : '',
+            excludedTags: typeof p.excludedTags === 'string' ? p.excludedTags : '',
+            excludedProperties: typeof p.excludedProperties === 'string' ? p.excludedProperties : '',
             matchCondition: p.matchCondition === 'AND' || p.matchCondition === 'OR' ? p.matchCondition : 'OR',
         };
     }
@@ -220,27 +231,39 @@ export default class ImprovedRandomNotePlugin extends Plugin {
         await this.savePluginData();
     }
 
-    private parseList(value: string): string[] {
-        return value.split(',').map(s => s.trim()).filter(s => s.length > 0);
-    }
-
     private isInFolder(file: TFile, folder: string): boolean {
         const normalizedFolder = folder.endsWith('/') ? folder : folder + '/';
         return file.path.startsWith(normalizedFolder);
     }
 
+    /** All tags of a note (frontmatter and inline), each starting with '#'. */
+    private getFileTags(file: TFile): string[] {
+        const cache = this.app.metadataCache.getFileCache(file);
+        return cache ? (getAllTags(cache) ?? []) : [];
+    }
+
+    private getFrontmatter(file: TFile): Record<string, unknown> | undefined {
+        return this.app.metadataCache.getFileCache(file)?.frontmatter as Record<string, unknown> | undefined;
+    }
+
     getRandomCandidate(preset?: FilterPreset): TFile | null {
         const filters = preset || this.settings;
         const allFiles = this.app.vault.getMarkdownFiles();
-        const excludedFolders = this.parseList(filters.excludedFolders);
+        const excludedFolders = parseList(filters.excludedFolders);
+        const excludedTags = parseList(filters.excludedTags);
+        const excludedProps = parseList(filters.excludedProperties);
+
+        // Exclusions always apply, whatever the match condition.
         let candidates = allFiles.filter(file => {
-            if (excludedFolders.length === 0) return true;
-            return !excludedFolders.some(folder => this.isInFolder(file, folder));
+            if (excludedFolders.some(folder => this.isInFolder(file, folder))) return false;
+            if (excludedTags.length > 0 && hasAnyTag(this.getFileTags(file), excludedTags, true)) return false;
+            if (excludedProps.length > 0 && matchesAnyProperty(this.getFrontmatter(file), excludedProps)) return false;
+            return true;
         });
 
-        const incFolders = this.parseList(filters.includedFolders);
-        const incTags = this.parseList(filters.includedTags);
-        const incProps = this.parseList(filters.includedProperties);
+        const incFolders = parseList(filters.includedFolders);
+        const incTags = parseList(filters.includedTags);
+        const incProps = parseList(filters.includedProperties);
 
         const hasAnyFilter = incFolders.length > 0 || incTags.length > 0 || incProps.length > 0;
 
@@ -248,35 +271,8 @@ export default class ImprovedRandomNotePlugin extends Plugin {
             candidates = candidates.filter(file => {
                 const results: boolean[] = [];
                 if (incFolders.length > 0) results.push(incFolders.some(f => this.isInFolder(file, f)));
-                if (incTags.length > 0) {
-                    const cache = this.app.metadataCache.getFileCache(file);
-                    const fileTags: string[] = [];
-                    if (cache?.frontmatter) {
-                        const fm = cache.frontmatter as Record<string, unknown>;
-                        const tags = fm['tags'] ?? fm['tag'];
-                        if (Array.isArray(tags)) fileTags.push(...tags.map(String));
-                        else if (tags) fileTags.push(String(tags));
-                    }
-                    fileTags.push(...(cache?.tags?.map(t => t.tag).filter(Boolean) ?? []));
-                    const normFileTags = fileTags.map(t => (t.startsWith('#') ? t : '#' + t).toLowerCase());
-                    const normWantedTags = incTags.map(t => (t.startsWith('#') ? t : '#' + t).toLowerCase());
-                    results.push(normWantedTags.some(t => normFileTags.includes(t)));
-                }
-                if (incProps.length > 0) {
-                    const cache = this.app.metadataCache.getFileCache(file);
-                    if (!cache?.frontmatter) results.push(false);
-                    else {
-                        const fm = cache.frontmatter;
-                        results.push(incProps.some(p => {
-                            const colon = p.indexOf(':');
-                            const k = (colon > -1 ? p.substring(0, colon) : p).trim().toLowerCase();
-                            const v = colon > -1 ? p.substring(colon + 1).trim().toLowerCase() : undefined;
-                            const realKey = Object.keys(fm).find(key => key.toLowerCase() === k);
-                            if (!realKey) return false;
-                            return v === undefined ? !!fm[realKey] : String(fm[realKey]).toLowerCase() === v;
-                        }));
-                    }
-                }
+                if (incTags.length > 0) results.push(hasAnyTag(this.getFileTags(file), incTags, false));
+                if (incProps.length > 0) results.push(matchesAnyProperty(this.getFrontmatter(file), incProps));
                 return filters.matchCondition === 'AND' ? results.every(r => r) : results.some(r => r);
             });
         }
@@ -615,6 +611,8 @@ class ImprovedRandomNoteSettingTab extends PluginSettingTab {
         createSetting(t.includedTagsName, t.includedTagsDesc, 'includedTags', TagSuggest);
         createSetting(t.includedPropertiesName, t.includedPropertiesDesc, 'includedProperties', PropertySuggest);
         createSetting(t.excludedFoldersName, t.excludedFoldersDesc, 'excludedFolders', FolderSuggest);
+        createSetting(t.excludedTagsName, t.excludedTagsDesc, 'excludedTags', TagSuggest);
+        createSetting(t.excludedPropertiesName, t.excludedPropertiesDesc, 'excludedProperties', PropertySuggest);
 
         new Setting(containerEl)
             .setName(t.matchConditionName)
@@ -648,6 +646,8 @@ class ImprovedRandomNoteSettingTab extends PluginSettingTab {
                             includedTags: this.plugin.settings.includedTags,
                             includedProperties: this.plugin.settings.includedProperties,
                             excludedFolders: this.plugin.settings.excludedFolders,
+                            excludedTags: this.plugin.settings.excludedTags,
+                            excludedProperties: this.plugin.settings.excludedProperties,
                             matchCondition: this.plugin.settings.matchCondition,
                         };
                         this.plugin.presets.push(preset);
@@ -672,6 +672,8 @@ class ImprovedRandomNoteSettingTab extends PluginSettingTab {
                             this.plugin.settings.includedTags = preset.includedTags;
                             this.plugin.settings.includedProperties = preset.includedProperties;
                             this.plugin.settings.excludedFolders = preset.excludedFolders;
+                            this.plugin.settings.excludedTags = preset.excludedTags;
+                            this.plugin.settings.excludedProperties = preset.excludedProperties;
                             this.plugin.settings.matchCondition = preset.matchCondition;
                             await this.plugin.saveSettings();
                             new Notice(t.presetLoaded(preset.name));
@@ -755,7 +757,9 @@ class ImprovedRandomNoteSettingTab extends PluginSettingTab {
         if (preset.includedFolders) parts.push(`📁 ${preset.includedFolders}`);
         if (preset.includedTags) parts.push(`🏷️ ${preset.includedTags}`);
         if (preset.includedProperties) parts.push(`📝 ${preset.includedProperties}`);
-        if (preset.excludedFolders) parts.push(`🚫 ${preset.excludedFolders}`);
+        if (preset.excludedFolders) parts.push(`🚫📁 ${preset.excludedFolders}`);
+        if (preset.excludedTags) parts.push(`🚫🏷️ ${preset.excludedTags}`);
+        if (preset.excludedProperties) parts.push(`🚫📝 ${preset.excludedProperties}`);
         parts.push(preset.matchCondition === 'AND' ? andLabel : orLabel);
         return parts.join(' | ');
     }

@@ -13,7 +13,20 @@ An [Obsidian](https://obsidian.md) plugin that opens a random note based on cust
 - **Include tags** — filter by tags (frontmatter and inline)
 - **Include properties** — filter by YAML frontmatter properties (key or key:value)
 - **Exclude folders** — skip folders like templates or archives
-- **Match condition** — combine filters with AND (all must match) or OR (any can match)
+- **Exclude tags** — skip notes with any of these tags; nested tags count too (`#private` also skips `#private/work`)
+- **Exclude properties** — skip notes matching any of these properties (`key` or `key:value`)
+- **Match condition** — combine the include filters with AND (all must match) or OR (any can match). Exclusions always apply.
+
+#### Property syntax
+| Entry | Matches notes where… |
+|---|---|
+| `draft` | `draft` is set (not empty, `false`, `0` or an empty list) |
+| `status:done` | `status` is `done`, or is a list containing `done` |
+| `up:poems` | `up` is `[[Poems]]` (wikilink values match on the note name) |
+
+Keys and values are case-insensitive. Separate several entries with commas.
+
+**Example:** Included tags `#idea`, Excluded tags `#private`, Excluded properties `draft, status:archived` opens a random idea that is not private, not a draft and not archived.
 
 ### 📚 Filter Presets
 - Save your current filters as **named presets** (e.g., "Books", "Projects", "Daily Notes")
